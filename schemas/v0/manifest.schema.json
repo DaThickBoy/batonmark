@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "path": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.?(/|$))(?!.*//)[^\\x00-\\x1f]+$"
+      },
+      "sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "size": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "role": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "path",
+      "sha256",
+      "size",
+      "role"
+    ],
+    "additionalProperties": false
+  }
+}

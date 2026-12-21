@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "batonmark"
+version = "0.1.0"
+description = "Offline evidence for delegated task handovers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest", "hypothesis", "jsonschema", "rfc8785"]
+
+[project.scripts]
+batonmark = "batonmark.cli:main"
+
+[tool.setuptools.data-files]
+"share/batonmark/schemas/v0" = ["schemas/v0/*.json"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,0 +1,44 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.11', '3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[test]"
+      - run: python -m pytest
+      - name: Check generated fixture bytes
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sys
+          import tempfile
+          from pathlib import Path
+          sys.path.insert(0, 'tests')
+          from generate_fixtures import generate
+          expected = Path('fixtures/v0')
+          with tempfile.TemporaryDirectory() as temp:
+              actual = Path(temp)
+              generate(actual)
+              assert {p.name for p in actual.iterdir()} == {p.name for p in expected.iterdir()}
+              for item in actual.iterdir():
+                  assert item.read_bytes() == (expected / item.name).read_bytes(), item.name
+          PY

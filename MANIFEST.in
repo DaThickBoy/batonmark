@@ -1,0 +1,25 @@
+include LICENSE
+include NOTICE
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include SECURITY.md
+include pyproject.toml
+recursive-include spec *.md
+recursive-include tools *.py
+recursive-include schemas *.json
+include fixtures/v0/task.txt
+include fixtures/v0/output.txt
+include fixtures/v0/manifest.json
+include fixtures/v0/receipt.json
+recursive-include tests *.py
+exclude tests/test_bridge.py
+recursive-include docs *.md
+global-exclude AGENTS.md CLAUDE.md PLAN.md WAITING.md
+prune .codex
+prune .claude
+prune .hypothesis
+prune .batonmark
+prune .venv
+global-exclude *.pyc
+global-exclude __pycache__
