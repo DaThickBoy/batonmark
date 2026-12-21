@@ -25,6 +25,16 @@ def verify(root, document):
         result["outputs_without_change_claim"] = [
             item["path"] for item in p["outputs"] if item["path"] not in changed
         ]
+        if "codex" in p:
+            run = p["codex"]
+            result["codex"] = {
+                "observed": {key: run[key] for key in ("process_exit_code", "event_count",
+                                                       "opening_manifest_id")},
+                "declared": {"requested_model": run["requested_model"]},
+                "reported": {"command_exit_codes": run["command_exit_codes"]},
+                "source": "unsigned recorder claim",
+            }
+            result["not_assessed"].append("model actually serving the request")
         final_id = canonical.identity(items)
         for check in p["checks"]:
             result[check["level"]].append({

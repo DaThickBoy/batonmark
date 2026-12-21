@@ -1,0 +1,34 @@
+name: Verify Batonmark manifest
+description: Check recorded artifact bytes against the workspace
+inputs:
+  file:
+    description: Workspace-relative path to a JSON manifest or statement
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BATONMARK_ACTION_PATH: ${{ github.action_path }}
+        BATONMARK_WORKSPACE: ${{ github.workspace }}
+        BATONMARK_FILE: ${{ inputs.file }}
+      run: |
+        python3 -I - <<'PY'
+        import os
+        import sys
+        from pathlib import Path
+
+        sys.path.insert(0, str(Path(os.environ["BATONMARK_ACTION_PATH"]) / "src"))
+        from batonmark import canonical, digest
+        from batonmark.cli import main
+
+        root = Path(os.environ["BATONMARK_WORKSPACE"])
+        manifest = os.environ["BATONMARK_FILE"]
+        try:
+            digest.validate_path(manifest)
+            digest.read(root, manifest, canonical.LIMIT)
+        except (ValueError, OSError) as exc:
+            print(f"Invalid manifest path: {exc}", file=sys.stderr)
+            sys.exit(2)
+        sys.exit(main(["--root", str(root), "verify", str(root / manifest)]))
+        PY

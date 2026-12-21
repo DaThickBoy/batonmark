@@ -5,6 +5,9 @@ include CHANGELOG.md
 include CONTRIBUTING.md
 include SECURITY.md
 include pyproject.toml
+include action.yml
+recursive-include skills *.md *.yaml
+recursive-include examples *.py
 recursive-include spec *.md
 recursive-include tools *.py
 recursive-include schemas *.json

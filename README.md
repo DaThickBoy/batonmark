@@ -4,10 +4,11 @@ batonmark records local evidence for delegated work. It captures selected artifa
 
 ## Two-minute demo
 
-Install the package in an environment and run the following in a trusted, stable work directory. Create the handoff before opening the task. This example uses a POSIX shell.
+In an activated Python 3.11+ environment, start in the source checkout. This POSIX example creates a fresh work directory for the demo.
 
 ```sh
 python -m pip install .
+cd "$(mktemp -d)" || exit 1
 printf 'Task description\n' > handoff.txt
 batonmark init
 batonmark open task-1 --handoff handoff.txt --output result.txt
@@ -34,6 +35,15 @@ Use `attach PATH` before closing to add an output path to the scope. Paths alrea
 Checks run directly without a shell. Their output and command arguments are not stored. A nonzero exit is recorded and makes the check command fail. A check refers to the artifact snapshot at execution time, which can differ from the final snapshot. Do not infer that a check covers later changes.
 
 The default store is outside the work directory. You may select another trusted external store with `--store PATH` and a work directory with `--root PATH`. Store contents, paths and labels can still disclose information. Read [limitations and recovery](docs/LIMITS.md) before relying on a receipt.
+
+## Integrations
+
+* [Codex runner](docs/codex.md) records selected outputs and a compact summary of a JSON event stream.
+* [GitHub Action](docs/action.md) verifies a workspace document without running recorded commands.
+* [Codex](skills/codex/batonmark/SKILL.md) and [Claude Code](skills/claude/batonmark/SKILL.md) skill templates are opt-in. Copy the corresponding batonmark folder into your personal skills directory after review.
+* Run `python examples/bridge_demo.py` from the installed source checkout for a synthetic handoff. No external service is contacted. The [local bridge adapter](adapters/bridge/README.md) is optional.
+
+See the [v0 predicate](spec/task-receipt/v0.md) and [sample receipt](fixtures/v0/receipt.json).
 
 ## Interpreting results
 

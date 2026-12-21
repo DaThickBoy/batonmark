@@ -21,6 +21,9 @@ def parser():
     start.add_argument("--attempt", type=int, default=1)
     start.add_argument("--handoff", required=True)
     start.add_argument("--output", action="append", default=[])
+    agent = sub.add_parser("codex", help="run codex exec --json in the active task")
+    agent.add_argument("--timeout", type=int, default=300)
+    agent.add_argument("argv", nargs=argparse.REMAINDER)
     run = sub.add_parser("check")
     run.add_argument("--name", default="check")
     run.add_argument("--timeout", type=int, default=300)
@@ -68,6 +71,8 @@ def main(argv=None):
     try:
         result = dispatch(args)
         print(json.dumps(result, indent=2, ensure_ascii=True))
+        if args.action == "codex" and result["failures"]:
+            return 1
         if args.action == "check" and result["failure"]:
             return 1
         if args.action in ("audit", "verify"):

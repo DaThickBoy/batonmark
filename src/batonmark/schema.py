@@ -42,8 +42,12 @@ def validate(statement):
         _object(subject['digest'], ('sha256',))
         _hash(subject['digest']['sha256'])
     p = statement['predicate']
-    _object(p, ('task', 'outputs', 'output_evidence', 'recorder', 'changes',
-                'checks', 'failures', 'review', 'approval'))
+    fields = ('task', 'outputs', 'output_evidence', 'recorder', 'changes',
+              'checks', 'failures', 'review', 'approval')
+    if isinstance(p, dict) and 'codex' in p:
+        fields += ('codex',)
+        _codex(p['codex'])
+    _object(p, fields)
     task = p['task']
     _object(task, ('id', 'attempt', 'handoff'))
     _string(task['id'])
@@ -115,11 +119,42 @@ def validate(statement):
         _object(failure, ('stage', 'error_class'))
         _string(failure['stage'])
         _string(failure['error_class'])
+    if 'codex' in p:
+        run = p['codex']
+        failed = (run['process_exit_code'] != 0 or not run['event_count']
+                  or any(run['command_exit_codes']))
+        if failed and not any(f['stage'] == 'codex' for f in p['failures']):
+            raise ValueError('missing Codex failure')
     for field in ('review', 'approval'):
         for item in p[field]:
             _object(item, ('role', 'verdict'))
             _string(item['role'])
             _string(item['verdict'])
+
+
+def _codex(run):
+    _object(run, ('requested_model', 'opening_manifest_id', 'process_exit_code',
+                  'command_exit_codes', 'event_count'))
+    model = run['requested_model']
+    if model is not None:
+        _string(model)
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}', model):
+            raise ValueError('invalid model')
+    ref = run['opening_manifest_id']
+    if not isinstance(ref, str) or not re.fullmatch(r'sha256:[0-9a-f]{64}', ref):
+        raise ValueError('invalid opening manifest')
+    _integer(run['event_count'], 0)
+    codes = run['command_exit_codes']
+    if not isinstance(codes, list) or not len(codes) <= run['event_count'] <= 10000:
+        raise ValueError('invalid event count')
+    for code in codes:
+        _integer(code, -(2**31))
+        if code >= 2**31:
+            raise ValueError('invalid command exit')
+    if run['process_exit_code'] is not None:
+        _integer(run['process_exit_code'], -(2**31))
+        if run['process_exit_code'] >= 2**32:
+            raise ValueError('invalid process exit')
 
 
 def make(task_id, attempt, handoff, outputs, checks, failures, changes, review, approval):

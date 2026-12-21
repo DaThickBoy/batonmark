@@ -54,11 +54,23 @@ def update(root, store, action, args):
     if action == "attach":
         draft["paths"].extend(args.paths)
         snapshot(root, draft)
-    elif action == "check":
+    elif action in ("codex", "check"):
         items = [draft["handoff"], *snapshot(root, draft)]
         if manifest.inspect(root, [items[0]])[0]["status"] != "ok":
             raise ValueError("handoff changed")
         argv = args.argv
+        if action == "codex":
+            from . import codex
+            if "codex" in draft:
+                raise ValueError("use a new task attempt for another run")
+            command = argv[1:] if argv[:1] == ["--"] else argv
+            _, failures, summary = codex.run(root, command, canonical.identity(items), args.timeout)
+            draft["codex"] = summary
+            for failure in failures:
+                failure["stage"] = "codex"
+            draft["failures"].extend(failures)
+            store.save_draft("active", draft)
+            return {"codex": summary, "failures": failures}
         check, failure = checks.run(root, argv[1:] if argv[:1] == ["--"] else argv,
                                     args.name, canonical.identity(items), args.timeout)
         if check:
@@ -92,6 +104,8 @@ def close(root, store):
     statement = schema.make(draft["task"], draft["attempt"], draft["handoff"], outputs,
                             draft["checks"], draft["failures"], changes,
                             draft["review"], draft["approval"])
+    if "codex" in draft:
+        statement["predicate"]["codex"] = draft["codex"]
     record = store.put(statement)
     store.remove_draft("active")
     return dict(record=record, output_evidence=statement["predicate"]["output_evidence"],

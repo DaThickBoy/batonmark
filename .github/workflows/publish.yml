@@ -1,0 +1,45 @@
+name: Publish reviewed archives
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        required: true
+        options: [testpypi, pypi]
+      wheel_sha256:
+        description: Reviewed wheel SHA-256
+        required: true
+        type: string
+      source_sha256:
+        description: Reviewed source archive SHA-256
+        required: true
+        type: string
+
+permissions: {}
+concurrency: publish-batonmark
+jobs:
+  publish:
+    if: github.repository == 'DaThickBoy/batonmark' && github.ref == 'refs/tags/v0.1.0'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Fetch and verify the two reviewed release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHEEL: ${{ inputs.wheel_sha256 }}
+          SOURCE: ${{ inputs.source_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$WHEEL" =~ ^[0-9a-f]{64}$ && "$SOURCE" =~ ^[0-9a-f]{64}$ ]]
+          wheel=batonmark-0.1.0-py3-none-any.whl
+          source=batonmark-0.1.0.tar.gz
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir dist --pattern "$wheel" --pattern "$source"
+          printf '%s  dist/%s\n' "$WHEEL" "$wheel" "$SOURCE" "$source" | sha256sum --check --strict
+      - name: Publish using the environment's trusted publisher
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: ${{ inputs.target == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
