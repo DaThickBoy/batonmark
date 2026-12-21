@@ -41,3 +41,19 @@ def test_action_verify_and_reject_paths(tmp_path):
     if hasattr(os, "mkfifo"):
         os.mkfifo(tmp_path / "fifo")
         assert run_action(tmp_path, "fifo").returncode != 0
+
+
+def test_action_statement_versions_and_tampering(tmp_path):
+    import shutil
+    for version in ("v0", "v0.2"):
+        workspace = tmp_path / version
+        shutil.copytree(ROOT / "fixtures" / version, workspace)
+        assert run_action(workspace, "receipt.json").returncode == 0
+        receipt_path = workspace / "receipt.json"
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        receipt["predicate"]["recorder"]["version"] = "0.2.0" if version == "v0" else "0.1.0"
+        receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+        assert run_action(workspace, "receipt.json").returncode != 0
+        shutil.copyfile(ROOT / "fixtures" / version / "receipt.json", receipt_path)
+        (workspace / "output.txt").write_bytes(b"tampered")
+        assert run_action(workspace, "receipt.json").returncode != 0

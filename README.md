@@ -43,7 +43,24 @@ The default store is outside the work directory. You may select another trusted 
 * [Codex](skills/codex/batonmark/SKILL.md) and [Claude Code](skills/claude/batonmark/SKILL.md) skill templates are opt-in. Copy the corresponding batonmark folder into your personal skills directory after review.
 * Run `python examples/bridge_demo.py` from the installed source checkout for a synthetic handoff. No external service is contacted. The [local bridge adapter](adapters/bridge/README.md) is optional.
 
-See the [v0 predicate](spec/task-receipt/v0.md) and [sample receipt](fixtures/v0/receipt.json).
+Start with the [Claude Code hook](docs/claude-code.md) or [skills installation guide](docs/skills.md). The hook is optional and disabled by default.
+
+## Moving to 0.2
+
+Run `batonmark doctor` to check Python, optional Git, store placement, linked paths and estimated permissions without creating the store. A warning about missing Git is advisory.
+
+New receipts use [predicate v0.2](spec/task-receipt/v0.2.md). Inspect the [generated example](fixtures/v0.2/receipt.json). Existing v0 receipts remain readable, including in mixed stores. Upgrade every writer and reader before sharing a store because 0.1 readers reject new statements. Keep a backup for rollback.
+
+During an open task, use `batonmark link trace TRACE_ID`, `batonmark link receipt SHA256_ID` or `batonmark link ci RUN_URL`. Links are public-safe references supplied by the caller. The verifier never fetches or authenticates them. Treat URLs and IDs as potentially identifying.
+
+Use a nonzero 32-digit lowercase hexadecimal trace ID, a `sha256:` digest with 64 lowercase hexadecimal digits, or a GitHub Actions run URL. For example, these synthetic references illustrate the syntax in any shell.
+
+```sh
+batonmark link trace 0123456789abcdef0123456789abcdef
+batonmark link ci https://github.com/owner/repo/actions/runs/123
+```
+
+For a legacy receipt, run `batonmark --root fixtures/v0 verify fixtures/v0/receipt.json` from the checkout. Exit 0 means the selected bytes match. Editing an output causes exit 3. Exit 6 requires a check recorded against an earlier snapshot.
 
 ## Interpreting results
 
@@ -56,7 +73,7 @@ See the [v0 predicate](spec/task-receipt/v0.md) and [sample receipt](fixtures/v0
 | 2 | Invalid input, unsafe request or store error |
 | 3 | Artifact mismatch, including an unsafe replacement |
 | 4 | Incomplete evidence or index |
-| 5 | Recorded failure or nonzero check |
+| 5 | Recorded failure or nonzero check. On close the receipt is saved and its ID returned even on this exit. |
 | 6 | Check snapshot differs from the final artifacts |
 
 Mismatch takes precedence over incomplete evidence, followed by recorded failures and stale checks. Use `manifest PATH ...` to print a standalone artifact list and `verify FILE` to inspect a JSON manifest or statement. Store the file outside the selected paths. Use `open TASK --attempt 2` with the handoff and output options for a retry.

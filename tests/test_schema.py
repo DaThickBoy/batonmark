@@ -5,7 +5,21 @@ import jsonschema
 import pytest
 from batonmark import schema
 
-SCHEMA = json.loads(Path('schemas/v0/statement.schema.json').read_text())
+SCHEMA = json.loads(Path('schemas/v0.2/statement.schema.json').read_text())
+
+@pytest.mark.parametrize("kind,value", [
+    ("trace", "1" * 32),
+    ("receipt", "sha256:" + "a" * 64),
+    ("ci", "https://github.com/owner/repo/actions/runs/1"),
+])
+def test_link_terminator(kind, value):
+    statement = json.loads(Path("fixtures/v0.2/receipt.json").read_bytes())
+    statement["predicate"]["links"] = [{"kind": kind, "value": value + "\n"}]
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(statement, SCHEMA)
+    with pytest.raises(ValueError):
+        schema.validate(statement)
+
 
 def artifact(path, role):
     return {'path': path, 'sha256': 'a' * 64, 'size': 1, 'role': role}

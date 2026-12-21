@@ -153,7 +153,7 @@ def run(root, argv, manifest_id, timeout=300):
                     error = 'invalid_stream'; break
                 summary['command_exit_codes'].append(code)
                 if code:
-                    failures.append(dict(stage='check', error_class='nonzero_exit'))
+                    failures.append(dict(stage='check', error_class='child_command_failed'))
     if error:
         proc.kill()
     try:

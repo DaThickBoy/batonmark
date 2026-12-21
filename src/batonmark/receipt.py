@@ -25,7 +25,7 @@ def snapshot(root, draft):
     return present
 
 
-def begin(root, store, task, attempt, handoff, paths):
+def begin(root, store, task, attempt, handoff, paths, claude_session=None):
     try:
         store.load_draft("active")
     except FileNotFoundError:
@@ -43,6 +43,9 @@ def begin(root, store, task, attempt, handoff, paths):
             raise ValueError("choose a new attempt number")
     draft = dict(task=label(task), attempt=attempt, paths=paths, checks=[], failures=[],
                  review=[], approval=[], handoff=manifest.capture(root, [handoff], "input")[0])
+    if claude_session is not None:
+        from .hook import binding
+        draft["hook"] = binding(root, claude_session)
     draft["opening_scope"] = list(paths)
     draft["before"] = snapshot(root, draft)
     store.save_draft("active", draft)
@@ -51,7 +54,11 @@ def begin(root, store, task, attempt, handoff, paths):
 
 def update(root, store, action, args):
     draft = store.load_draft("active")
-    if action == "attach":
+    if action == "link":
+        links = draft.setdefault("links", [])
+        links.append(dict(kind=args.kind, value=args.value))
+        schema.validate_links(links)
+    elif action == "attach":
         draft["paths"].extend(args.paths)
         snapshot(root, draft)
     elif action in ("codex", "check"):
@@ -70,7 +77,8 @@ def update(root, store, action, args):
                 failure["stage"] = "codex"
             draft["failures"].extend(failures)
             store.save_draft("active", draft)
-            return {"codex": summary, "failures": failures}
+            return {"codex": summary, "failures": failures,
+                    "failed_child_commands": sum(code != 0 for code in summary["command_exit_codes"])}
         check, failure = checks.run(root, argv[1:] if argv[:1] == ["--"] else argv,
                                     args.name, canonical.identity(items), args.timeout)
         if check:
@@ -99,14 +107,15 @@ def close(root, store):
         if old != new:
             changes.append(dict(path=path, status="D" if not new else "M" if old else "A",
                                 sha256_before=old, sha256_after=new))
-    for path in sorted(set(draft["paths"]) - before.keys() - after.keys()):
+    missing = sorted(set(draft["paths"]) - before.keys() - after.keys())
+    for path in missing:
         draft["failures"].append(dict(stage="capture", error_class="missing_output"))
     statement = schema.make(draft["task"], draft["attempt"], draft["handoff"], outputs,
                             draft["checks"], draft["failures"], changes,
-                            draft["review"], draft["approval"])
+                            draft["review"], draft["approval"], links=draft.get("links"))
     if "codex" in draft:
         statement["predicate"]["codex"] = draft["codex"]
     record = store.put(statement)
     store.remove_draft("active")
     return dict(record=record, output_evidence=statement["predicate"]["output_evidence"],
-                failures=draft["failures"])
+                failures=draft["failures"], missing_outputs=missing)

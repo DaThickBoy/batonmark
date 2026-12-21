@@ -34,11 +34,12 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, 'tests')
           from generate_fixtures import generate
-          expected = Path('fixtures/v0')
           with tempfile.TemporaryDirectory() as temp:
-              actual = Path(temp)
-              generate(actual)
-              assert {p.name for p in actual.iterdir()} == {p.name for p in expected.iterdir()}
-              for item in actual.iterdir():
-                  assert item.read_bytes() == (expected / item.name).read_bytes(), item.name
+              for version in ('v0', 'v0.2'):
+                  expected = Path('fixtures') / version
+                  actual = Path(temp) / version
+                  generate(actual, version)
+                  assert {p.name for p in actual.iterdir()} == {p.name for p in expected.iterdir()}
+                  for item in actual.iterdir():
+                      assert item.read_bytes() == (expected / item.name).read_bytes(), item.name
           PY

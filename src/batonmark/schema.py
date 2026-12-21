@@ -5,6 +5,7 @@ from . import canonical, digest, manifest
 
 _TYPE = 'https://in-toto.io/Statement/v1'
 _PREDICATE = 'https://github.com/DaThickBoy/batonmark/blob/main/spec/task-receipt/v0.md'
+_PREDICATE_V2 = 'https://github.com/DaThickBoy/batonmark/blob/main/spec/task-receipt/v0.2.md'
 _HEX = re.compile(r'^[0-9a-f]{64}$')
 
 
@@ -28,10 +29,33 @@ def _hash(value):
         raise ValueError('invalid digest')
 
 
+def validate_links(links):
+    if not isinstance(links, list) or len(links) > 64:
+        raise ValueError('invalid links')
+    seen = set()
+    patterns = {
+        'receipt': r'sha256:[0-9a-f]{64}',
+        'trace': r'[0-9a-f]{32}',
+        'ci': r'https://github\.com/[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9_.-]{1,100}/actions/runs/[1-9][0-9]{0,19}',
+    }
+    for link in links:
+        _object(link, ('kind', 'value'))
+        kind, value = link['kind'], link['value']
+        if not isinstance(kind, str) or kind not in patterns or not isinstance(value, str) or not re.fullmatch(patterns[kind], value):
+            raise ValueError('invalid link')
+        if kind == 'trace' and value == '0' * 32:
+            raise ValueError('invalid trace')
+        if kind == 'ci' and (value.split('/')[3].endswith('-') or value.split('/')[4] in ('.', '..')):
+            raise ValueError('invalid CI link')
+        if (kind, value) in seen:
+            raise ValueError('duplicate link')
+        seen.add((kind, value))
+
+
 def validate(statement):
     canonical.dumps(statement)
     _object(statement, ('_type', 'subject', 'predicateType', 'predicate'))
-    if statement['_type'] != _TYPE or statement['predicateType'] != _PREDICATE:
+    if statement['_type'] != _TYPE or statement['predicateType'] not in (_PREDICATE, _PREDICATE_V2):
         raise ValueError('invalid statement type')
     subjects = statement['subject']
     if not isinstance(subjects, list) or not subjects:
@@ -44,6 +68,10 @@ def validate(statement):
     p = statement['predicate']
     fields = ('task', 'outputs', 'output_evidence', 'recorder', 'changes',
               'checks', 'failures', 'review', 'approval')
+    if statement['predicateType'] == _PREDICATE_V2:
+        fields += ('links',)
+        if isinstance(p, dict) and 'links' in p:
+            validate_links(p['links'])
     if isinstance(p, dict) and 'codex' in p:
         fields += ('codex',)
         _codex(p['codex'])
@@ -64,7 +92,7 @@ def validate(statement):
         raise ValueError('input and output overlap')
     if p['output_evidence'] != ('present' if p['outputs'] else 'no output evidence'):
         raise ValueError('incorrect output evidence')
-    if p['recorder'] != {'name': 'batonmark', 'version': '0.1.0'}:
+    if p['recorder'] != {'name': 'batonmark', 'version': '0.2.0' if statement['predicateType'] == _PREDICATE_V2 else '0.1.0'}:
         raise ValueError('invalid recorder')
     expected = p['outputs'] or [task['handoff']]
     if subjects != [{'name': a['path'], 'digest': {'sha256': a['sha256']}} for a in expected]:
@@ -157,17 +185,18 @@ def _codex(run):
             raise ValueError('invalid process exit')
 
 
-def make(task_id, attempt, handoff, outputs, checks, failures, changes, review, approval):
+def make(task_id, attempt, handoff, outputs, checks, failures, changes, review, approval, links=None):
     artifacts = outputs or [handoff]
     result = {
         '_type': _TYPE,
         'subject': [{'name': a['path'], 'digest': {'sha256': a['sha256']}} for a in artifacts],
-        'predicateType': _PREDICATE,
+        'predicateType': _PREDICATE_V2,
         'predicate': {
             'task': {'id': task_id, 'attempt': attempt, 'handoff': handoff},
             'outputs': outputs,
             'output_evidence': 'present' if outputs else 'no output evidence',
-            'recorder': {'name': 'batonmark', 'version': '0.1.0'},
+            'recorder': {'name': 'batonmark', 'version': '0.2.0'},
+            'links': [] if links is None else links,
             'changes': changes, 'checks': checks, 'failures': failures,
             'review': review, 'approval': approval,
         },

@@ -25,6 +25,16 @@ def test_observations_are_sanitized():
 def test_bad_stream(data):
     assert run_stream(data)[1]
 
+def test_recovered_child_command():
+    events = [b'{"type":"item.completed","item":{"type":"command_execution","exit_code":1}}',
+              b'{"type":"item.completed","item":{"type":"command_execution","exit_code":0}}',
+              b'{"type":"turn.completed"}']
+    _, failures, summary = run_stream(b'\n'.join(events) + b'\n')
+    assert summary["process_exit_code"] == 0
+    assert summary["command_exit_codes"] == [1, 0]
+    assert [f["error_class"] for f in failures] == ["child_command_failed"]
+
+
 def test_nonzero_process():
     assert run_stream(b'{"type":"turn.completed"}\n', 1)[1]
 
@@ -59,7 +69,7 @@ print('{"type":"turn.completed"}')
     call('check', '--', sys.executable, '-c', 'pass')
     record = call('close')['record']
     doc = call('show', record)
-    jsonschema.validate(doc, json.loads(Path('schemas/v0/statement.schema.json').read_text()))
+    jsonschema.validate(doc, json.loads(Path('schemas/v0.2/statement.schema.json').read_text()))
     assert doc['predicate']['changes'][0]['status'] == 'A'
     assert 'never-keep' not in repr(doc)
     report = call('verify', record)

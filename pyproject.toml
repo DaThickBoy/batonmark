@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "batonmark"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline evidence for delegated task handovers"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,6 +19,7 @@ batonmark = "batonmark.cli:main"
 
 [tool.setuptools.data-files]
 "share/batonmark/schemas/v0" = ["schemas/v0/*.json"]
+"share/batonmark/schemas/v0.2" = ["schemas/v0.2/*.json"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

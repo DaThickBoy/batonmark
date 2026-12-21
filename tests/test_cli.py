@@ -34,7 +34,7 @@ def test_lifecycle_and_integrity(context, capsys):
     assert call(context, capsys, 'review', 'reviewer', 'pass')[0] == 0
     assert call(context, capsys, 'approve', 'owner', 'yes')[0] == 0
     rc, result = call(context, capsys, 'close')
-    assert rc == 0
+    assert rc == 5
     record = result['record']
     rc, document = call(context, capsys, 'show', record)
     # A late attachment has no opening snapshot to prove it was added.
@@ -60,7 +60,8 @@ def test_deletion_and_missing_output(context, capsys):
     assert call(context, capsys, 'open', 'delete', '--handoff', 'handoff.txt', '--output', 'deleted.txt', '--output', 'missing.txt')[0] == 0
     (root / 'deleted.txt').unlink()
     rc, result = call(context, capsys, 'close')
-    assert rc == 0 and result['output_evidence'] == 'no output evidence'
+    assert rc == 5 and result['output_evidence'] == 'no output evidence'
+    assert result['missing_outputs'] == ['missing.txt']
     assert {'stage': 'capture', 'error_class': 'missing_output'} in result['failures']
     _, document = call(context, capsys, 'show', result['record'])
     assert document['subject'][0]['name'] == 'handoff.txt'

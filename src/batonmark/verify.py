@@ -25,11 +25,17 @@ def verify(root, document):
         result["outputs_without_change_claim"] = [
             item["path"] for item in p["outputs"] if item["path"] not in changed
         ]
+        if "links" in p:
+            result["links"] = p["links"]
+            if p["links"]:
+                result["links_source"] = "unsigned recorder claim"
+                result["not_assessed"].append("external link contents")
         if "codex" in p:
             run = p["codex"]
             result["codex"] = {
                 "observed": {key: run[key] for key in ("process_exit_code", "event_count",
                                                        "opening_manifest_id")},
+                "failed_child_commands": sum(code != 0 for code in run["command_exit_codes"]),
                 "declared": {"requested_model": run["requested_model"]},
                 "reported": {"command_exit_codes": run["command_exit_codes"]},
                 "source": "unsigned recorder claim",

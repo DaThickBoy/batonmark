@@ -19,7 +19,7 @@ permissions: {}
 concurrency: publish-batonmark
 jobs:
   publish:
-    if: github.repository == 'DaThickBoy/batonmark' && github.ref == 'refs/tags/v0.1.0'
+    if: github.repository == 'DaThickBoy/batonmark' && github.ref == 'refs/tags/v0.2.0'
     runs-on: ubuntu-latest
     environment: ${{ inputs.target }}
     permissions:
@@ -35,8 +35,8 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$WHEEL" =~ ^[0-9a-f]{64}$ && "$SOURCE" =~ ^[0-9a-f]{64}$ ]]
-          wheel=batonmark-0.1.0-py3-none-any.whl
-          source=batonmark-0.1.0.tar.gz
+          wheel=batonmark-0.2.0-py3-none-any.whl
+          source=batonmark-0.2.0.tar.gz
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir dist --pattern "$wheel" --pattern "$source"
           printf '%s  dist/%s\n' "$WHEEL" "$wheel" "$SOURCE" "$source" | sha256sum --check --strict
       - name: Publish using the environment's trusted publisher

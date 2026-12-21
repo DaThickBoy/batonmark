@@ -12,6 +12,11 @@ def parser():
     p.add_argument("--root", type=Path, default=Path.cwd(), help="stable artifact directory")
     p.add_argument("--store", type=Path, help="trusted private store outside the artifact directory")
     sub = p.add_subparsers(dest="action", required=True)
+    sub.add_parser("doctor", help="check the environment without creating a store")
+    sub.add_parser("claude-hook", help="consume an opt-in Stop or SessionEnd event on stdin")
+    link = sub.add_parser("link", help="record an external reference without fetching it")
+    link.add_argument("kind", choices=("receipt", "trace", "ci"))
+    link.add_argument("value")
     for name in ("init", "close", "audit"):
         sub.add_parser(name)
     for name in ("manifest", "attach"):
@@ -20,6 +25,7 @@ def parser():
     start.add_argument("task")
     start.add_argument("--attempt", type=int, default=1)
     start.add_argument("--handoff", required=True)
+    start.add_argument("--claude-session", help="opt in to hook close for one Claude session UUID")
     start.add_argument("--output", action="append", default=[])
     agent = sub.add_parser("codex", help="run codex exec --json in the active task")
     agent.add_argument("--timeout", type=int, default=300)
@@ -39,6 +45,9 @@ def parser():
 
 def dispatch(a):
     op, root = a.action, a.root.absolute()
+    if op == "doctor":
+        from .doctor import diagnose
+        return diagnose(root, a.store)
     if op == "manifest":
         return manifest.capture(root, a.paths)
     if op == "verify" and not a.record.startswith("sha256:"):
@@ -46,6 +55,9 @@ def dispatch(a):
     path = a.store or default_path(root)
     if path.resolve().is_relative_to(root.resolve()):
         raise ValueError("choose an external store")
+    if op == "claude-hook":
+        from .hook import handle
+        return handle(root, path, sys.stdin.buffer)
     store = Store(path)
     if op == "init":
         return {"initialized": True}
@@ -60,7 +72,7 @@ def dispatch(a):
         return report
     with store.session():
         if op == "open":
-            return receipt.begin(root, store, a.task, a.attempt, a.handoff, a.output)
+            return receipt.begin(root, store, a.task, a.attempt, a.handoff, a.output, a.claude_session)
         if op == "close":
             return receipt.close(root, store)
         return receipt.update(root, store, op, a)
@@ -70,7 +82,16 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         result = dispatch(args)
+        if args.action == "claude-hook":
+            if result.get("failures"):
+                print("Batonmark saved a receipt with failures", file=sys.stderr)
+                return 1
+            return 0
         print(json.dumps(result, indent=2, ensure_ascii=True))
+        if args.action == "doctor" and result["status"] == "error":
+            return 2
+        if args.action == "close" and result["failures"]:
+            return 5
         if args.action == "codex" and result["failures"]:
             return 1
         if args.action == "check" and result["failure"]:
@@ -87,6 +108,9 @@ def main(argv=None):
                 return 6
         return 0
     except (ValueError, OSError, TypeError, KeyError) as exc:
+        if args.action == "claude-hook":
+            print("Batonmark hook could not finalize the attempt", file=sys.stderr)
+            return 1
         reason = str(exc) if type(exc) is ValueError else type(exc).__name__
         print(json.dumps({"error": reason}), file=sys.stderr)
         return verify.EXIT["invalid"]
