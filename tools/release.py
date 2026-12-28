@@ -149,7 +149,7 @@ def main():
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(data)
     run(str(scanner), 'dir', '--no-banner', '--redact', '--log-level', 'warn', str(expanded), cwd=base)
-    (dist / 'SHA256SUMS').write_text('\n'.join(hashes) + '\n', encoding='utf-8')
+    (dist / 'SHA256SUMS').write_text('\n'.join(hashes) + '\n', encoding='utf-8', newline='\n')
     print('Scanned source and archives; checksums written.')
 
 
