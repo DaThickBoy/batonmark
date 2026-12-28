@@ -1,79 +1,110 @@
 # Batonmark
 
-batonmark records local evidence for delegated work. It captures selected artifacts, observed command exit codes and declared reviews. The core requires Python 3.11 or later and uses only the standard library.
+**Offline receipts for work handed over by coding agents.**
 
-## Two-minute demo
+[![Tests](https://github.com/DaThickBoy/batonmark/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/DaThickBoy/batonmark/actions/workflows/test.yml)
+[![PyPI](https://img.shields.io/pypi/v/batonmark)](https://pypi.org/project/batonmark/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://pypi.org/project/batonmark/)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/DaThickBoy/batonmark/blob/main/LICENSE)
 
-In an activated Python 3.11+ environment, start in the source checkout. This POSIX example creates a fresh work directory for the demo.
+An agent hands you its work and says the tests passed. Did they pass on the files you are looking at now?
+
+Batonmark records which files were handed over, which checks ran and which version of the files each check saw. Later you can verify that record offline:
+
+- **A file changed after the handoff:** the receipt no longer matches (exit 3).
+- **A file changed after the test, before the handoff:** the files match, but the passing check is marked stale (exit 6).
+- **A command failed during the work:** the failure stays in the receipt (exit 5).
+
+It is a small Python library and command-line tool. It uses only the standard library. Recording and verifying files needs no account and no network access.
+
+## Try it in two minutes
+
+You need Python 3.11 or later. Use a fresh virtual environment and an empty directory.
+
+**Linux and macOS**
 
 ```sh
-python -m pip install .
-cd "$(mktemp -d)" || exit 1
-printf 'Task description\n' > handoff.txt
+python -m pip install batonmark
 batonmark init
-batonmark open task-1 --handoff handoff.txt --output result.txt
-printf 'Result\n' > result.txt
-batonmark check --name result -- python -c "from pathlib import Path; assert Path('result.txt').read_text().strip() == 'Result'"
-batonmark review reviewer pass
-batonmark approve owner approved
-batonmark close
+printf 'Write one line\n' > task.txt
+batonmark open first --handoff task.txt --output result.txt
+printf 'Ready\n' > result.txt
+batonmark check --name content -- python -c "from pathlib import Path; assert Path('result.txt').read_text().strip() == 'Ready'"
+record=$(batonmark close | python -c "import json,sys; print(json.load(sys.stdin)['record'])")
+batonmark verify "$record"        # exit 0: files match the receipt
+printf 'Edited\n' > result.txt
+batonmark verify "$record"        # exit 3: result.txt has changed
 ```
 
-Copy the record ID printed by `close`, then inspect and check the evidence.
+**Windows PowerShell**
 
-```sh
-id='sha256:REPLACE_WITH_THE_HEX_DIGEST'
-batonmark show "$id"
-batonmark verify "$id"
-printf 'Changed\n' > result.txt
-batonmark verify "$id"  # expected exit 3
-batonmark audit
+```powershell
+python -m pip install batonmark
+batonmark init
+Set-Content task.txt 'Write one line'
+batonmark open first --handoff task.txt --output result.txt
+Set-Content result.txt 'Ready'
+batonmark check --name content -- python -c "from pathlib import Path; assert Path('result.txt').read_text().strip() == 'Ready'"
+$record = (batonmark close | ConvertFrom-Json).record
+batonmark verify $record          # exit 0: files match the receipt
+Set-Content result.txt 'Edited'
+batonmark verify $record          # exit 3: result.txt has changed
 ```
 
-Use `attach PATH` before closing to add an output path to the scope. Paths already present when a task opens are captured as the before state. A path attached later has no opening snapshot. Select all paths explicitly and do not include sensitive content or labels. A deleted output is recorded as a change. When no output is present, the handoff becomes the subject and the receipt states that there is no output evidence.
+The second `verify` names the file that changed. This is part of its JSON output:
 
-Checks run directly without a shell. Their output and command arguments are not stored. A nonzero exit is recorded and makes the check command fail. A check refers to the artifact snapshot at execution time, which can differ from the final snapshot. Do not infer that a check covers later changes.
-
-The default store is outside the work directory. You may select another trusted external store with `--store PATH` and a work directory with `--root PATH`. Store contents, paths and labels can still disclose information. Read [limitations and recovery](docs/LIMITS.md) before relying on a receipt.
-
-## Integrations
-
-* [Codex runner](docs/codex.md) records selected outputs and a compact summary of a JSON event stream.
-* [GitHub Action](docs/action.md) verifies a workspace document without running recorded commands.
-* [Codex](skills/codex/batonmark/SKILL.md) and [Claude Code](skills/claude/batonmark/SKILL.md) skill templates are opt-in. Copy the corresponding batonmark folder into your personal skills directory after review.
-* Run `python examples/bridge_demo.py` from the installed source checkout for a synthetic handoff. No external service is contacted. The [local bridge adapter](adapters/bridge/README.md) is optional.
-
-Start with the [Claude Code hook](docs/claude-code.md) or [skills installation guide](docs/skills.md). The hook is optional and disabled by default.
-
-## Moving to 0.2
-
-Run `batonmark doctor` to check Python, optional Git, store placement, linked paths and estimated permissions without creating the store. A warning about missing Git is advisory.
-
-New receipts use [predicate v0.2](spec/task-receipt/v0.2.md). Inspect the [generated example](fixtures/v0.2/receipt.json). Existing v0 receipts remain readable, including in mixed stores. Upgrade every writer and reader before sharing a store because 0.1 readers reject new statements. Keep a backup for rollback.
-
-During an open task, use `batonmark link trace TRACE_ID`, `batonmark link receipt SHA256_ID` or `batonmark link ci RUN_URL`. Links are public-safe references supplied by the caller. The verifier never fetches or authenticates them. Treat URLs and IDs as potentially identifying.
-
-Use a nonzero 32-digit lowercase hexadecimal trace ID, a `sha256:` digest with 64 lowercase hexadecimal digits, or a GitHub Actions run URL. For example, these synthetic references illustrate the syntax in any shell.
-
-```sh
-batonmark link trace 0123456789abcdef0123456789abcdef
-batonmark link ci https://github.com/owner/repo/actions/runs/123
+```json
+{
+  "integrity": "mismatch",
+  "artifacts": [
+    {"path": "task.txt", "status": "ok"},
+    {"path": "result.txt", "status": "mismatch", "reason": "file longer than recorded"}
+  ],
+  "not_assessed": ["correctness", "authorship", "execution authenticity"]
+}
 ```
 
-For a legacy receipt, run `batonmark --root fixtures/v0 verify fixtures/v0/receipt.json` from the checkout. Exit 0 means the selected bytes match. Editing an output causes exit 3. Exit 6 requires a check recorded against an earlier snapshot.
+To see a stale check, repeat the demo in another empty directory and edit `result.txt` between `check` and `close`. The files match the receipt, but `verify` exits 6.
 
-## Interpreting results
+## Use it with your tools
 
-`verify` reports byte integrity separately from unsigned observations, reports and declarations. A matching digest does not establish correctness or authorship. A successful verification does not require that any checks ran. Examine the arrays before using a receipt in a decision.
+| Tool | What Batonmark adds | Guide |
+|---|---|---|
+| Codex CLI | Runs `codex exec --json` inside a task and records a short summary, including child commands that failed | [Codex quickstart](https://github.com/DaThickBoy/batonmark/blob/main/docs/codex.md) |
+| Claude Code | An optional hook that closes the receipt when Claude finishes a turn or the session ends | [Claude Code quickstart](https://github.com/DaThickBoy/batonmark/blob/main/docs/claude-code.md) |
+| GitHub Actions | Verifies a committed manifest or receipt without running the recorded commands | [Action guide](https://github.com/DaThickBoy/batonmark/blob/main/docs/action.md) |
+| Agent skills | Templates that tell Codex or Claude Code when to open, check and close a receipt | [Skills guide](https://github.com/DaThickBoy/batonmark/blob/main/docs/skills.md) |
+
+Every integration is opt-in. Prompts, transcripts and command output are not stored in receipts.
+
+## What a receipt does not prove
+
+Receipts are **unsigned**. A match means the files are the ones recorded. It does not prove that the work is correct, who did it, or that a check really ran. Anyone who can edit the store can rewrite its records. Only files you list are covered, and their paths and labels can reveal information.
+
+Read [limits and recovery](https://github.com/DaThickBoy/batonmark/blob/main/docs/LIMITS.md) before you rely on a receipt for a decision.
+
+## Exit codes
 
 | Exit | Meaning |
 |---|---|
-| 0 | No problems detected within the requested scope |
+| 0 | No problems detected in the requested scope |
 | 1 | The check command failed |
 | 2 | Invalid input, unsafe request or store error |
-| 3 | Artifact mismatch, including an unsafe replacement |
+| 3 | A file does not match the receipt |
 | 4 | Incomplete evidence or index |
-| 5 | Recorded failure or nonzero check. On close the receipt is saved and its ID returned even on this exit. |
-| 6 | Check snapshot differs from the final artifacts |
+| 5 | A failure was recorded. `close` still saves the receipt and prints its ID. |
+| 6 | A check ran against an earlier version of the files |
 
-Mismatch takes precedence over incomplete evidence, followed by recorded failures and stale checks. Use `manifest PATH ...` to print a standalone artifact list and `verify FILE` to inspect a JSON manifest or statement. Store the file outside the selected paths. Use `open TASK --attempt 2` with the handoff and output options for a retry.
+## Project status
+
+Batonmark is new and has one maintainer. Tests run on Linux, macOS and Windows with Python 3.11 and 3.12. The receipt format is versioned, and version 0.2 still reads receipts made by 0.1.
+
+If you review work from coding agents, I would like to know where this fits and where it gets in the way. [Open an issue](https://github.com/DaThickBoy/batonmark/issues) with what you tried. Leave out private paths, prompts and credentials.
+
+## More documentation
+
+- [Usage reference](https://github.com/DaThickBoy/batonmark/blob/main/docs/usage.md): choosing files, links, retries, manifests and upgrading from 0.1
+- [Receipt format v0.2](https://github.com/DaThickBoy/batonmark/blob/main/spec/task-receipt/v0.2.md) and a [generated example](https://github.com/DaThickBoy/batonmark/blob/main/fixtures/v0.2/receipt.json)
+- [Changelog](https://github.com/DaThickBoy/batonmark/blob/main/CHANGELOG.md), [contributing](https://github.com/DaThickBoy/batonmark/blob/main/CONTRIBUTING.md), [security policy](https://github.com/DaThickBoy/batonmark/blob/main/SECURITY.md) and [governance](https://github.com/DaThickBoy/batonmark/blob/main/docs/GOVERNANCE.md)
+
+Licensed under [Apache-2.0](https://github.com/DaThickBoy/batonmark/blob/main/LICENSE).
