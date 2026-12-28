@@ -3,6 +3,7 @@ include NOTICE
 include README.md
 include CHANGELOG.md
 include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
 include SECURITY.md
 include pyproject.toml
 include action.yml

@@ -10,8 +10,9 @@ spec.loader.exec_module(release)
 
 def test_approved_paths():
     assert release.approved('src/batonmark/main.py')
-    assert release.approved('.github/workflows/test.yml')
-    for path in ('AGENTS.md', 'docs/PLAN.md', 'src/batonmark/../../secret', '/docs/a', 'docs\\secret', '.codex/private'):
+    for path in ('.github/workflows/test.yml', '.github/ISSUE_TEMPLATE/bug_report.yml', '.github/pull_request_template.md', 'CODE_OF_CONDUCT.md'):
+        assert release.approved(path)
+    for path in ('AGENTS.md', 'docs/PLAN.md', 'src/batonmark/../../secret', '/docs/a', 'docs\\secret', '.codex/private', '.github/private.md'):
         assert not release.approved(path)
 
 

@@ -15,8 +15,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 EPOCH = 1700000000
-ROOT_FILES = {'.gitattributes', '.gitignore', 'LICENSE', 'NOTICE', 'README.md', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'MANIFEST.in', 'pyproject.toml', 'action.yml'}
-DIRS = ('src/batonmark/', 'tests/', 'schemas/', 'fixtures/', 'spec/', 'docs/', 'tools/', 'adapters/', 'examples/', 'skills/', '.github/workflows/')
+ROOT_FILES = {'.gitattributes', '.gitignore', 'LICENSE', 'NOTICE', 'README.md', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'MANIFEST.in', 'pyproject.toml', 'action.yml', 'CODE_OF_CONDUCT.md', '.github/pull_request_template.md'}
+DIRS = ('src/batonmark/', 'tests/', 'schemas/', 'fixtures/', 'spec/', 'docs/', 'tools/', 'adapters/', 'examples/', 'skills/', '.github/workflows/', '.github/ISSUE_TEMPLATE/')
 DENIED = {'AGENTS.md', 'CLAUDE.md', 'PLAN.md', 'WAITING.md'}
 PATTERN = re.compile(rb'[A-Z]:[\\/]+Users|[\w.+-]+@[\w-]+\.[A-Za-z]{2,}|/home/[\w-]+/|/Users/[\w-]+/|' + rb'-----BE' + rb'GIN .*PRIVATE KEY', re.I)
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+Documentation and project setup only. Commands, receipts and verification behave as in 0.2.0. Receipts still name recorder version 0.2.0, because that value is part of the v0.2 format.
+
+- Rewrite the README with a shorter demo, including Windows PowerShell, and move the details to a usage reference.
+- Add issue forms, a pull request template, a code of conduct and setup steps for contributors.
+- Link the repository, documentation, issues and changelog from the package page.
+
 ## 0.2.0
 
 Upgrade verifiers before writers. Version 0.1.0 cannot read v0.2 receipts. Install the new schema from `share/batonmark/schemas/v0.2` or use the bundled verifier. For Actions, pin the released commit SHA.

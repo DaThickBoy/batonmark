@@ -3,7 +3,7 @@
 Use a JSON manifest or statement committed to the workspace. The runner needs Python 3.11 or newer. The action runs its own source with isolated Python and checks paths relative to the workspace root.
 
 ```yaml
-- uses: DaThickBoy/batonmark@v0.2.0
+- uses: DaThickBoy/batonmark@v0.2.1
   with:
     file: evidence/manifest.json
 ```

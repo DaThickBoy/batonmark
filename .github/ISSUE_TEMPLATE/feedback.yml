@@ -1,0 +1,26 @@
+name: I tried it, or I have an idea
+description: Tell us how Batonmark fits your work, or what is missing. Rough notes are fine.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public, so please leave out private paths, prompts, file contents and credentials.
+  - type: textarea
+    id: context
+    attributes:
+      label: What were you trying to do?
+      description: For example, reviewing work from a coding agent or checking files in CI.
+    validations:
+      required: true
+  - type: textarea
+    id: friction
+    attributes:
+      label: What got in the way, or what would help?
+    validations:
+      required: true
+  - type: input
+    id: tools
+    attributes:
+      label: Which tools do you use with it?
+      placeholder: Codex CLI, Claude Code, GitHub Actions, none

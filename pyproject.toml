@@ -4,12 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "batonmark"
-version = "0.2.0"
+version = "0.2.1"
 description = "Offline evidence for delegated task handovers"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/DaThickBoy/batonmark"
+Documentation = "https://github.com/DaThickBoy/batonmark/blob/main/docs/usage.md"
+Issues = "https://github.com/DaThickBoy/batonmark/issues"
+Changelog = "https://github.com/DaThickBoy/batonmark/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 test = ["pytest", "hypothesis", "jsonschema", "rfc8785"]

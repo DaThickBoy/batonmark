@@ -16,7 +16,7 @@ Save the following as a private settings file outside the workspace. The first m
 From a trusted workspace containing a public-safe task.txt, use this POSIX shell example. Set SETTINGS to the absolute path of that file of hook settings. The last line starts a real session.
 
 ```sh
-python -m pip install batonmark==0.2.0
+python -m pip install batonmark==0.2.1
 batonmark doctor
 session=$(python -c 'import uuid; print(uuid.uuid4())')
 batonmark open example --handoff task.txt --output result.txt --claude-session "$session"

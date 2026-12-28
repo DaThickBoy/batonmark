@@ -2,7 +2,7 @@
 
 The adapter requires an installed, authenticated Codex CLI. A real request can use account quota and change files. Only use it with an authorized account in a trusted workspace. Review Codex permissions, billing and configuration before starting. Batonmark never starts a model during verification.
 
-Install `python -m pip install batonmark==0.2.0` in a fresh environment and run `batonmark doctor`. Start in a trusted Git worktree with a public-safe task.txt and a test suite. Set TASK to the authorized task locally and keep secrets off the command line. The example uses a POSIX shell.
+Install `python -m pip install batonmark==0.2.1` in a fresh environment and run `batonmark doctor`. Start in a trusted Git worktree with a public-safe task.txt and a test suite. Set TASK to the authorized task locally and keep secrets off the command line. The example uses a POSIX shell.
 
 Open one attempt and list each intended output. Use a public-safe handoff description. Replace the example paths and task argument locally. Run the independent check after generation.
 

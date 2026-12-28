@@ -105,6 +105,6 @@ If you review work from coding agents, I would like to know where this fits and 
 
 - [Usage reference](https://github.com/DaThickBoy/batonmark/blob/main/docs/usage.md): choosing files, links, retries, manifests and upgrading from 0.1
 - [Receipt format v0.2](https://github.com/DaThickBoy/batonmark/blob/main/spec/task-receipt/v0.2.md) and a [generated example](https://github.com/DaThickBoy/batonmark/blob/main/fixtures/v0.2/receipt.json)
-- [Changelog](https://github.com/DaThickBoy/batonmark/blob/main/CHANGELOG.md), [contributing](https://github.com/DaThickBoy/batonmark/blob/main/CONTRIBUTING.md), [security policy](https://github.com/DaThickBoy/batonmark/blob/main/SECURITY.md) and [governance](https://github.com/DaThickBoy/batonmark/blob/main/docs/GOVERNANCE.md)
+- [Changelog](https://github.com/DaThickBoy/batonmark/blob/main/CHANGELOG.md), [contributing](https://github.com/DaThickBoy/batonmark/blob/main/CONTRIBUTING.md), [code of conduct](https://github.com/DaThickBoy/batonmark/blob/main/CODE_OF_CONDUCT.md), [security policy](https://github.com/DaThickBoy/batonmark/blob/main/SECURITY.md) and [governance](https://github.com/DaThickBoy/batonmark/blob/main/docs/GOVERNANCE.md)
 
 Licensed under [Apache-2.0](https://github.com/DaThickBoy/batonmark/blob/main/LICENSE).
